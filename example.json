@@ -1,0 +1,62 @@
+{
+  "facts": {
+    "rp.requires_mfa": true,
+    "request.mfa": false,
+    "idp.supports_mfa": true,
+    "user.has_mfa": true,
+    "idp.signals_mfa": true,
+    "rp.requires_high_assurance": true,
+    "user.high_assurance": null
+  },
+  "rules": [
+    {
+      "id": "mfa-requested",
+      "assert": {
+        "implies": [
+          {
+            "fact": "rp.requires_mfa"
+          },
+          {
+            "fact": "request.mfa"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mfa-supported",
+      "assert": {
+        "implies": [
+          {
+            "fact": "rp.requires_mfa"
+          },
+          {
+            "all": [
+              {
+                "fact": "idp.supports_mfa"
+              },
+              {
+                "fact": "user.has_mfa"
+              },
+              {
+                "fact": "idp.signals_mfa"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "identity-assurance",
+      "assert": {
+        "implies": [
+          {
+            "fact": "rp.requires_high_assurance"
+          },
+          {
+            "fact": "user.high_assurance"
+          }
+        ]
+      }
+    }
+  ]
+}
