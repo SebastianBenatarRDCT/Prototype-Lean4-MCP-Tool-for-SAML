@@ -20,6 +20,14 @@ and Python dependencies after validating in your environment.
 
 ## Tool
 `check_compliance(facts, rules)` accepts the two fields in example.json.
+`export_check_compliance_call(facts, rules)` writes `check-compliance.json` and
+exposes it as the `export://check-compliance.json` resource. Download that JSON
+from the MCP client and run it locally with:
+
+```bash
+python run_export.py check-compliance.json
+```
+
 Rules express conditions that should HOLD, not failure conditions.
 Operators: {"fact":"identifier"}, {"not": expr}, {"all":[expr,...]},
 {"any":[expr,...]}, {"implies":[antecedent,consequent]}.
