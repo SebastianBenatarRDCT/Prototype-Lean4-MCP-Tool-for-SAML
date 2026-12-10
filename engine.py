@@ -8,8 +8,19 @@ from pathlib import Path
 
 NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,79}$")
 MAX_RULES = 50
+MAX_EXPR_NODES = 500
+MAX_TOTAL_EXPR_NODES = 1_000
 
-def compile_expr(expr, facts, depth=0):
+def compile_expr(expr, facts, depth=0, budget=None, total_budget=None):
+    if budget is None:
+        budget = [MAX_EXPR_NODES]
+    budget[0] -= 1
+    if budget[0] < 0:
+        raise ValueError(f"Expressions may contain at most {MAX_EXPR_NODES} nodes")
+    if total_budget is not None:
+        total_budget[0] -= 1
+        if total_budget[0] < 0:
+            raise ValueError(f"A request may contain at most {MAX_TOTAL_EXPR_NODES} expression nodes")
     if depth > 12 or not isinstance(expr, dict) or len(expr) != 1:
         raise ValueError("Expressions must have one operator; maximum depth is 12")
     op, value = next(iter(expr.items()))
@@ -19,13 +30,13 @@ def compile_expr(expr, facts, depth=0):
         v = facts.get(value)
         return ("True" if v else "False", set()) if v is not None else ("True", {value})
     if op == "not":
-        p, missing = compile_expr(value, facts, depth + 1)
+        p, missing = compile_expr(value, facts, depth + 1, budget, total_budget)
         return f"(Not ({p}))", missing
     if op not in ("all", "any", "implies") or not isinstance(value, list):
         raise ValueError("Supported operators: fact, not, all, any, implies")
     if not 1 <= len(value) <= 20 or (op == "implies" and len(value) != 2):
         raise ValueError("Invalid operator arity (1..20 children; implies needs 2)")
-    parts = [compile_expr(x, facts, depth + 1) for x in value]
+    parts = [compile_expr(x, facts, depth + 1, budget, total_budget) for x in value]
     sep = {"all": " ∧ ", "any": " ∨ ", "implies": " → "}[op]
     return "(" + sep.join(p for p, _ in parts) + ")", set().union(*(m for _, m in parts))
 
@@ -40,6 +51,7 @@ def prepare(facts, rules):
     if len(__import__('json').dumps(rules)) > 64000:
         raise ValueError("Rules payload too large")
     result, seen = [], set()
+    total_budget = [MAX_TOTAL_EXPR_NODES]
     for rule in rules:
         if not isinstance(rule, dict) or set(rule) != {"id", "assert"}:
             raise ValueError("Each rule needs exactly id and assert")
@@ -47,14 +59,14 @@ def prepare(facts, rules):
         if not isinstance(name, str) or not NAME.fullmatch(name) or name in seen:
             raise ValueError("Invalid or duplicate rule id")
         seen.add(name)
-        prop, missing = compile_expr(rule['assert'], facts)
+        prop, missing = compile_expr(rule['assert'], facts, total_budget=total_budget)
         result.append((name, prop, missing))
     return result
 
 def invoke(lean, path):
     try:
         p = subprocess.run([lean, '-j', '1', str(path)], capture_output=True,
-                           text=True, timeout=60, cwd=path.parent)
+                           text=True, timeout=120, cwd=path.parent)
     except subprocess.TimeoutExpired as e:
         raise RuntimeError("Lean timed out; no compliance verdict issued") from e
     if p.returncode:

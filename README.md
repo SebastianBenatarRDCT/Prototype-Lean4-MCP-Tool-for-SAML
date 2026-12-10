@@ -28,6 +28,10 @@ unknown, never silently false. Any missing referenced fact makes that entire
 rule unknown (conservative, even when short-circuit logic could decide it).
 Identifiers use ASCII letters, digits, dots, underscores, hyphens, starting
 with a letter. Each rule has exactly id and assert; IDs must be unique.
+Each expression is additionally limited to 500 AST nodes, and a request to
+1,000 nodes in total. This keeps generated Lean propositions within a
+predictable elaboration budget; the JSON byte limit alone does not prevent
+large, deeply nested connective trees.
 
 ## Execution and guarantees
 For known rules the trusted renderer generates closed Lean propositions from
@@ -40,6 +44,11 @@ exists, otherwise unknown if evidence is missing, otherwise pass. Execution
 failure returns error, never a pass. proof_checked means known-rule certificates
 were checked, NOT that unknown rules passed. Certificates and SHA-256 hashes are
 returned; the hash is identification, not a signature or independently trusted attestation.
+
+Operational failures (including a missing Lean executable, rejection, or timeout)
+are returned as an MCP tool error (`isError: true`), not as a normal compliance
+result. A client or model must not state a compliance verdict after a tool error;
+it should report the error or retry with a smaller request.
 
 The certificate proves literal instances, not correctness of the Python parser,
 the renderer, every possible rule, metadata authenticity, or a live login.

@@ -16,6 +16,17 @@ class Tests(unittest.TestCase):
     def test_compile(self):
         p = prepare({"a":True,"b":False}, [{"id":"r", "assert":{"implies":[{"fact":"a"},{"fact":"b"}]}}])
         self.assertEqual(p[0][1], "(True → False)")
+    def test_expression_node_limit(self):
+        expr = {"fact": "a"}
+        for _ in range(3):
+            expr = {"all": [expr] * 10}
+        with self.assertRaisesRegex(ValueError, "at most 500 nodes"):
+            prepare({"a": True}, [{"id": "too-large", "assert": expr}])
+    def test_total_expression_node_limit(self):
+        rules = [{"id": f"r{i}", "assert": {"all": [{"fact": "a"}] * 20}}
+                 for i in range(48)]
+        with self.assertRaisesRegex(ValueError, "request may contain at most 1000"):
+            prepare({"a": True}, rules)
     @unittest.skipUnless(shutil.which("lean"), "Lean not installed")
     def test_lean(self):
         r = check_compliance({"a":True,"b":False}, [

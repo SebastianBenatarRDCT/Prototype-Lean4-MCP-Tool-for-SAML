@@ -1,4 +1,5 @@
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from engine import check_compliance as run_check
 
@@ -31,7 +32,13 @@ def check_compliance(facts: dict[str, bool | None], rules: list[dict]) -> dict:
     all, any, or implies. No arbitrary Lean code is accepted. A pass is only
     relative to supplied facts and rules, not a certification of a live system.
     """
-    return run_check(facts, rules)
+    result = run_check(facts, rules)
+    # A returned {"status": "error"} would otherwise be serialized as a
+    # successful MCP tool result (isError: false).  Raise so FastMCP emits an
+    # isError: true CallToolResult and clients can reliably withhold a verdict.
+    if result.get("status") == "error":
+        raise ToolError(result.get("error", "Lean compliance check failed"))
+    return result
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    mcp.run(transport="stdio")
