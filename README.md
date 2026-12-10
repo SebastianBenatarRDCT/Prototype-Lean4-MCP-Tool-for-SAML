@@ -1,6 +1,6 @@
 # Lean Compliance MCP prototype
 
-A local stdio MCP server using the official MCP Python SDK v1 API.
+A local Streamable HTTP MCP server using the official MCP Python SDK v1 API.
 Requires Python 3.10+ and a Lean 4 installation on PATH. No Mathlib required.
 This is a prototype, not an audited compliance product.
 
@@ -9,10 +9,10 @@ This is a prototype, not an audited compliance product.
 2. Create a Python virtual environment; install `pip install -r requirements.txt`.
 3. Run `python -m unittest -v` and `python check_example.py`.
 4. Configure your MCP client using the template below, replacing both absolute paths.
-5. Use `python server.py` only as a stdio MCP process, not an interactive CLI.
+5. Start the server with `python server.py`; it listens at `http://127.0.0.1:8000/mcp`.
 
 ```json
-{"mcpServers":{"lean-compliance":{"command":"/absolute/path/to/venv/bin/python","args":["/absolute/path/to/project/server.py"]}}}
+{"mcpServers":{"lean-compliance":{"url":"http://127.0.0.1:8000/mcp"}}}
 ```
 
 LEAN_BIN optionally selects a trusted Lean executable. Pin the deployed Lean version
@@ -69,7 +69,7 @@ The API deliberately accepts no arbitrary Lean. Payload size, expression depth,
 rule count, and per-invocation timeout are bounded. Source files are temporary;
 Lean runs single-threaded without a shell. This is NOT an OS sandbox: use a
 non-root container with memory/CPU limits, restricted filesystem access and no
-network for production. Keep this stdio-only prototype local; it has no network
+network for production. Keep this local prototype restricted to trusted clients; it has no network
 authentication, tenancy, persistent audit storage, live identity-system adapters,
 or legal/regulatory rule packs. Do not use LLM-invented facts as compliance evidence.
 

@@ -72,4 +72,4 @@ async def exported_check_compliance() -> str:
     return EXPORT_PATH.read_text(encoding="utf-8")
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    mcp.run(transport="streamable-http")
